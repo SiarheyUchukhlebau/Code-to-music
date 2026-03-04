@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CODE → MUSIC</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Bebas+Neue&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --panel: #0f0f1a;
+    --border: #1e1e3a;
+    --accent: #00ffcc;
+    --accent2: #ff3366;
+    --accent3: #ffaa00;
+    --text: #c8c8e8;
+    --dim: #4a4a6a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,204,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,204,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 24px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(3rem, 8vw, 7rem);
+    letter-spacing: 0.08em;
+    line-height: 1;
+    background: linear-gradient(135deg, var(--accent), var(--accent2), var(--accent3));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 0 30px rgba(0,255,204,0.3));
+  }
+
+  .subtitle {
+    font-size: 0.75rem;
+    color: var(--dim);
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    margin-top: 8px;
+  }
+
+  .workspace {
+    display: grid;
+    grid-template-columns: 1fr 280px;
+    gap: 20px;
+    align-items: start;
+  }
+
+  @media (max-width: 760px) {
+    .workspace { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--dim);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .panel-header .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+  }
+
+  #code-input {
+    width: 100%;
+    height: 320px;
+    background: transparent;
+    border: none;
+    outline: none;
+    padding: 20px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    line-height: 1.7;
+    color: var(--text);
+    resize: none;
+    tab-size: 2;
+  }
+
+  #code-input::placeholder { color: var(--dim); }
+
+  /* Controls panel */
+  .controls { padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+
+  .control-group label {
+    display: block;
+    font-size: 0.6rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin-bottom: 8px;
+  }
+
+  select, .select-styled {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    padding: 8px 10px;
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+    appearance: none;
+  }
+
+  select:focus { border-color: var(--accent); }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  input[type=range] {
+    flex: 1;
+    accent-color: var(--accent);
+    height: 2px;
+    cursor: pointer;
+  }
+
+  .slider-val {
+    font-size: 0.7rem;
+    color: var(--accent);
+    min-width: 32px;
+    text-align: right;
+  }
+
+  .btn-play {
+    width: 100%;
+    padding: 14px;
+    background: transparent;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    letter-spacing: 0.2em;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-play::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--accent);
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
+    z-index: -1;
+  }
+
+  .btn-play:hover::before { transform: translateX(0); }
+  .btn-play:hover { color: var(--bg); }
+  .btn-play.playing { border-color: var(--accent2); color: var(--accent2); }
+  .btn-play.playing::before { background: var(--accent2); }
+
+  .btn-stop {
+    width: 100%;
+    padding: 10px;
+    background: transparent;
+    border: 1px solid var(--dim);
+    color: var(--dim);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+  .btn-stop:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  /* Visualizer */
+  .viz-panel { margin-top: 20px; }
+
+  #visualizer {
+    width: 100%;
+    height: 120px;
+    display: block;
+    background: var(--bg);
+  }
+
+  /* Stats bar */
+  .stats {
+    display: flex;
+    gap: 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .stat {
+    flex: 1;
+    padding: 12px 16px;
+    border-right: 1px solid var(--border);
+    font-size: 0.65rem;
+  }
+  .stat:last-child { border-right: none; }
+  .stat-val {
+    font-size: 1.1rem;
+    color: var(--accent);
+    font-family: 'Bebas Neue', sans-serif;
+    letter-spacing: 0.05em;
+  }
+  .stat-label {
+    color: var(--dim);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  /* Progress */
+  .progress-bar {
+    height: 2px;
+    background: var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    width: 0%;
+    transition: width 0.1s linear;
+    box-shadow: 0 0 8px var(--accent);
+  }
+
+  /* Note indicator */
+  .note-display {
+    text-align: center;
+    padding: 10px;
+    border-top: 1px solid var(--border);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    color: var(--accent3);
+    letter-spacing: 0.1em;
+    min-height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .note-char {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--dim);
+    letter-spacing: 0;
+  }
+
+  /* Scrollbar */
+  #code-input::-webkit-scrollbar { width: 4px; }
+  #code-input::-webkit-scrollbar-track { background: transparent; }
+  #code-input::-webkit-scrollbar-thumb { background: var(--border); }
+
+  /* Highlight active line */
+  .highlight-char {
+    background: rgba(0,255,204,0.15);
+    border-radius: 2px;
+  }
+
+  /* Token colors legend */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.58rem;
+    color: var(--dim);
+    letter-spacing: 0.1em;
+  }
+  .legend-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>CODE→MUSIC</h1>
+    <p class="subtitle">Превращайте любой код в звук</p>
+  </header>
+
+  <div class="workspace">
+    <!-- Left: Code editor + visualizer -->
+    <div>
+      <div class="panel">
+        <div class="panel-header">
+          <span class="dot" style="background:#ff5f56"></span>
+          <span class="dot" style="background:#ffbd2e"></span>
+          <span class="dot" style="background:#27c93f"></span>
+          <span style="margin-left:8px">source.code</span>
+        </div>
+        <textarea id="code-input" placeholder="// Вставьте или напишите код здесь...
+// Каждый символ станет нотой!
+
+function fibonacci(n) {
+  if (n <= 1) return n;
+  return fibonacci(n - 1) + fibonacci(n - 2);
+}
+
+const result = fibonacci(10);
+console.log('Результат:', result);"></textarea>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progress"></div>
+        </div>
+        <div class="note-display" id="note-display">
+          <span>♩</span>
+        </div>
+        <div class="stats">
+          <div class="stat">
+            <div class="stat-val" id="stat-chars">0</div>
+            <div class="stat-label">символов</div>
+          </div>
+          <div class="stat">
+            <div class="stat-val" id="stat-notes">0</div>
+            <div class="stat-label">нот</div>
+          </div>
+          <div class="stat">
+            <div class="stat-val" id="stat-bpm">—</div>
+            <div class="stat-label">BPM</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel viz-panel">
+        <div class="panel-header">
+          <span class="dot" style="background:var(--accent)"></span>
+          waveform
+        </div>
+        <canvas id="visualizer"></canvas>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#00ffcc"></div>скобки</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#ff3366"></div>ключевые слова</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#ffaa00"></div>числа</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#aa88ff"></div>операторы</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#66ccff"></div>буквы</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Controls -->
+    <div>
+      <div class="panel">
+        <div class="panel-header">
+          <span class="dot" style="background:var(--accent2)"></span>
+          параметры
+        </div>
+        <div class="controls">
+          <div class="control-group">
+            <label>Тональность</label>
+            <select id="scale-select">
+              <option value="minor">Минор (мрачно)</option>
+              <option value="major" selected>Мажор (ярко)</option>
+              <option value="pentatonic">Пентатоника</option>
+              <option value="chromatic">Хроматика (хаос)</option>
+              <option value="blues">Блюз</option>
+              <option value="dorian">Дориан</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label>Инструмент</label>
+            <select id="instrument-select">
+              <option value="sine">Синус (чисто)</option>
+              <option value="triangle" selected>Треугольник</option>
+              <option value="square">Меандр (8-бит)</option>
+              <option value="sawtooth">Пила (синт)</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label>Темп</label>
+            <div class="slider-row">
+              <input type="range" id="bpm-slider" min="60" max="400" value="160">
+              <span class="slider-val" id="bpm-val">160</span>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label>Октава</label>
+            <div class="slider-row">
+              <input type="range" id="octave-slider" min="2" max="6" value="4">
+              <span class="slider-val" id="octave-val">4</span>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label>Реверберация</label>
+            <div class="slider-row">
+              <input type="range" id="reverb-slider" min="0" max="100" value="20">
+              <span class="slider-val" id="reverb-val">20</span>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label>Длина ноты</label>
+            <select id="duration-select">
+              <option value="0.05">Стаккато (быстро)</option>
+              <option value="0.12" selected>Нормально</option>
+              <option value="0.25">Легато</option>
+              <option value="0.5">Медленно</option>
+            </select>
+          </div>
+
+          <button class="btn-play" id="play-btn">▶ ИГРАТЬ</button>
+          <button class="btn-stop" id="stop-btn">■ стоп</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SCALES = {
+  major:      [0,2,4,5,7,9,11,12],
+  minor:      [0,2,3,5,7,8,10,12],
+  pentatonic: [0,2,4,7,9,12,14,16],
+  chromatic:  [0,1,2,3,4,5,6,7,8,9,10,11,12],
+  blues:      [0,3,5,6,7,10,12],
+  dorian:     [0,2,3,5,7,9,10,12],
+};
+
+const KEYWORDS = new Set([
+  'function','const','let','var','return','if','else','for','while',
+  'class','new','this','import','export','default','true','false','null',
+  'undefined','switch','case','break','continue','try','catch','async','await',
+  'def','print','self','pass','lambda','yield','from','in','not','and','or',
+  'public','private','int','string','void','static','for','foreach',
+]);
+
+let audioCtx = null;
+let isPlaying = false;
+let playbackTimeout = null;
+let gainNode = null;
+let reverbNode = null;
+let analyser = null;
+let animFrameId = null;
+let currentIndex = 0;
+let tokens = [];
+
+function getAudioCtx() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 512;
+    gainNode = audioCtx.createGain();
+    gainNode.gain.value = 0.4;
+
+    // Simple reverb via convolver
+    reverbNode = audioCtx.createConvolver();
+    const reverbBuf = makeReverbBuffer(audioCtx, 2, 1.5);
+    reverbNode.buffer = reverbBuf;
+    const dryGain = audioCtx.createGain();
+    dryGain.gain.value = 0.8;
+    const wetGain = audioCtx.createGain();
+    wetGain.gain.value = 0.2;
+    gainNode.connect(dryGain);
+    gainNode.connect(reverbNode);
+    reverbNode.connect(wetGain);
+    dryGain.connect(analyser);
+    wetGain.connect(analyser);
+    analyser.connect(audioCtx.destination);
+  }
+  return audioCtx;
+}
+
+function makeReverbBuffer(ctx, duration, decay) {
+  const rate = ctx.sampleRate;
+  const len = Math.floor(rate * duration);
+  const buf = ctx.createBuffer(2, len, rate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = buf.getChannelData(ch);
+    for (let i = 0; i < len; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+    }
+  }
+  return buf;
+}
+
+function midiToFreq(midi) {
+  return 440 * Math.pow(2, (midi - 69) / 12);
+}
+
+function charToNote(ch, scale, octave) {
+  const code = ch.charCodeAt(0);
+  const scaleNotes = SCALES[scale];
+  const baseNote = (octave + 1) * 12;
+  const idx = code % scaleNotes.length;
+  return baseNote + scaleNotes[idx];
+}
+
+function getCharColor(ch) {
+  if ('(){}'.includes(ch)) return [0, 255, 204];
+  if ('[]'.includes(ch)) return [0, 200, 150];
+  if ('0123456789'.includes(ch)) return [255, 170, 0];
+  if ('+-*/=<>!&|^~%'.includes(ch)) return [170, 136, 255];
+  if (ch === '\n') return [255, 100, 100];
+  if (ch === ' ' || ch === '\t') return [60, 60, 100];
+  return [100, 180, 255];
+}
+
+function tokenizeCode(code) {
+  const result = [];
+  let i = 0;
+  while (i < code.length) {
+    // Try to match keyword
+    let matched = false;
+    for (const kw of KEYWORDS) {
+      if (code.slice(i, i + kw.length) === kw && 
+          (i + kw.length >= code.length || !/\w/.test(code[i + kw.length])) &&
+          (i === 0 || !/\w/.test(code[i-1]))) {
+        result.push({ chars: kw, type: 'keyword', color: [255, 51, 102] });
+        i += kw.length;
+        matched = true;
+        break;
+      }
+    }
+    if (!matched) {
+      result.push({ chars: code[i], type: 'char', color: getCharColor(code[i]) });
+      i++;
+    }
+  }
+  return result;
+}
+
+function playNote(freq, duration, type, color, time) {
+  const ctx = getAudioCtx();
+  if (!freq) return;
+
+  const osc = ctx.createOscillator();
+  const env = ctx.createGain();
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = 2000 + freq * 2;
+
+  osc.type = type;
+  osc.frequency.value = freq;
+  env.gain.setValueAtTime(0, time);
+  env.gain.linearRampToValueAtTime(0.6, time + 0.01);
+  env.gain.exponentialRampToValueAtTime(0.001, time + duration * 0.9);
+
+  osc.connect(filter);
+  filter.connect(env);
+  env.connect(gainNode);
+  osc.start(time);
+  osc.stop(time + duration);
+}
+
+function updateReverb(val) {
+  if (!gainNode) return;
+  // Handled via wetGain rebuild — simplified: just adjust gain
+}
+
+function buildPlaySequence(code) {
+  const scale = document.getElementById('scale-select').value;
+  const octave = parseInt(document.getElementById('octave-slider').value);
+  return tokenizeCode(code).flatMap(token => {
+    return token.chars.split('').map(ch => ({
+      ch,
+      midi: charToNote(ch, scale, octave),
+      color: token.color,
+      isKeyword: token.type === 'keyword',
+    }));
+  });
+}
+
+function startPlayback() {
+  const code = document.getElementById('code-input').value;
+  if (!code.trim()) return;
+
+  getAudioCtx();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+
+  const bpm = parseInt(document.getElementById('bpm-slider').value);
+  const noteLen = parseFloat(document.getElementById('duration-select').value);
+  const instrument = document.getElementById('instrument-select').value;
+  const interval = 60000 / bpm;
+
+  const sequence = buildPlaySequence(code);
+  const totalChars = sequence.filter(n => n.ch.trim()).length;
+
+  document.getElementById('stat-chars').textContent = code.length;
+  document.getElementById('stat-notes').textContent = totalChars;
+  document.getElementById('stat-bpm').textContent = bpm;
+
+  isPlaying = true;
+  currentIndex = 0;
+
+  document.getElementById('play-btn').textContent = '▶ ИГРАЕТ...';
+  document.getElementById('play-btn').classList.add('playing');
+
+  startVisualizer();
+
+  function step() {
+    if (!isPlaying || currentIndex >= sequence.length) {
+      stopPlayback();
+      return;
+    }
+
+    const item = sequence[currentIndex];
+    const progress = (currentIndex / sequence.length) * 100;
+    document.getElementById('progress').style.width = progress + '%';
+
+    const noteName = item.ch === '\n' ? '↵' : item.ch === ' ' ? '·' : item.ch;
+    const noteEl = document.getElementById('note-display');
+    noteEl.innerHTML = `<span>${midiToFreq(item.midi).toFixed(0)} Hz</span><span class="note-char">${noteName.replace('<','&lt;')}</span>`;
+    noteEl.style.color = `rgb(${item.color.join(',')})`;
+
+    if (item.ch.trim()) {
+      const ctx = getAudioCtx();
+      const freq = midiToFreq(item.isKeyword ? item.midi + 12 : item.midi);
+      playNote(freq, noteLen * (item.isKeyword ? 1.5 : 1), instrument, item.color, ctx.currentTime);
+    }
+
+    currentIndex++;
+    playbackTimeout = setTimeout(step, interval);
+  }
+
+  step();
+}
+
+function stopPlayback() {
+  isPlaying = false;
+  clearTimeout(playbackTimeout);
+  document.getElementById('play-btn').textContent = '▶ ИГРАТЬ';
+  document.getElementById('play-btn').classList.remove('playing');
+  document.getElementById('progress').style.width = '0%';
+  document.getElementById('note-display').innerHTML = '<span>♩</span>';
+  cancelAnimationFrame(animFrameId);
+}
+
+function startVisualizer() {
+  const canvas = document.getElementById('visualizer');
+  const ctx2 = canvas.getContext('2d');
+  canvas.width = canvas.offsetWidth;
+  canvas.height = 120;
+
+  const bufLen = analyser.frequencyBinCount;
+  const dataArr = new Uint8Array(bufLen);
+  let hue = 160;
+
+  function draw() {
+    animFrameId = requestAnimationFrame(draw);
+    analyser.getByteFrequencyData(dataArr);
+    ctx2.fillStyle = 'rgba(10,10,15,0.3)';
+    ctx2.fillRect(0, 0, canvas.width, canvas.height);
+
+    const barW = canvas.width / bufLen * 2.5;
+    let x = 0;
+    for (let i = 0; i < bufLen; i++) {
+      const barH = (dataArr[i] / 255) * canvas.height;
+      const alpha = 0.5 + (dataArr[i] / 255) * 0.5;
+      ctx2.fillStyle = `hsla(${hue + i * 0.5}, 100%, 60%, ${alpha})`;
+      ctx2.fillRect(x, canvas.height - barH, barW - 1, barH);
+      x += barW + 1;
+    }
+    hue = (hue + 0.3) % 360;
+  }
+  draw();
+}
+
+// UI bindings
+document.getElementById('play-btn').addEventListener('click', () => {
+  if (isPlaying) stopPlayback();
+  else startPlayback();
+});
+
+document.getElementById('stop-btn').addEventListener('click', stopPlayback);
+
+document.getElementById('bpm-slider').addEventListener('input', function() {
+  document.getElementById('bpm-val').textContent = this.value;
+  document.getElementById('stat-bpm').textContent = this.value;
+});
+
+document.getElementById('octave-slider').addEventListener('input', function() {
+  document.getElementById('octave-val').textContent = this.value;
+});
+
+document.getElementById('reverb-slider').addEventListener('input', function() {
+  document.getElementById('reverb-val').textContent = this.value;
+});
+
+document.getElementById('code-input').addEventListener('input', function() {
+  document.getElementById('stat-chars').textContent = this.value.length;
+});
+
+// Init stats
+const initCode = document.getElementById('code-input').value;
+document.getElementById('stat-chars').textContent = initCode.length;
+</script>
+</body>
+</html>
